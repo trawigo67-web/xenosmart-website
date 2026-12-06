@@ -117,5 +117,12 @@ rep('stroke="#1d4ed8" stroke-width="6"', 'stroke="#0b1f4d" stroke-width="6"', 2)
 rep('stroke="#1d4ed8" stroke-width="12"', 'stroke="#0b1f4d" stroke-width="12"', 2)
 rep('<div style="min-width:0"><b>Mailcut</b>', '<div style="min-width:0"><b class="bz-brand">Mailcut <small>Business</small></b>')
 
+# ---------------------------------------------------------------- Scanner-Knopf im Erfassen
+rep('<label class="btn big" for="fileIn">${I.img}<span>${esc(t("pickFiles"))}</span></label>',
+    '<label class="btn big" for="fileIn">${I.img}<span>${esc(t("pickFiles"))}</span></label>${window.MCB?bzScanBtn():""}')
+rep('<label class="btn" for="fileIn">${I.img}<span>${esc(t("photos"))}</span></label></div>`}',
+    '<label class="btn" for="fileIn">${I.img}<span>${esc(t("photos"))}</span></label></div>${window.MCB?bzScanBtn(true):""}`}')
+rep('.bz-brand{display:inline-flex;align-items:center;gap:6px}', '.bz-brand{display:inline-flex;align-items:center;gap:6px}\n.bz-modal{position:fixed;inset:0;z-index:400;background:rgba(5,10,25,.55);display:flex;align-items:center;justify-content:center;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}\n.bz-mc{width:100%;max-width:560px;max-height:calc(100dvh - 24px);overflow:auto;margin:0;gap:12px}\n.bz-mc h2{margin:0}\n.bz-files{display:flex;flex-direction:column;gap:6px}\n.bz-file{display:flex;gap:12px;align-items:center;width:100%;text-align:start;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);padding:10px 12px;font:inherit;color:inherit;min-height:52px;cursor:pointer}\n.bz-fn{display:flex;flex-direction:column;min-width:0}.bz-fn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bz-fn small{color:var(--muted)}')
+
 Path(dst).write_text(s)
 print("ok", len(s))

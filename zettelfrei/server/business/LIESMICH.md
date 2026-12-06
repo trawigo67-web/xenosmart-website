@@ -34,3 +34,11 @@ Gleiche Konten wie die Mailcut-Familien-App; E-Mail-Postfach per App-Passwort (I
 ## Lokal testen
 `pymap --port 1143 --no-tls dict --demo-user baba@example.test --demo-password testpass`, `python3 smtpd.py`, `python3 seed.py`,
 Server mit `MAIL_TEST=1 AI_PROVIDER=mock SECURE_COOKIE=0`, dann `ui_test.py` / `ui_connect.py` (Playwright).
+
+## Scanner (06.12.2026)
+- Knopf „Scanner“ in „Neuer Brief“ (Business). Am PC spricht die Seite mit dem **Mailcut Scanner-Helfer** (`scanner/Mailcut-Scanner.cmd`, Download unter `/business/Mailcut-Scanner.cmd`).
+- Der Helfer ist eine Batch/PowerShell-Datei für Windows 10/11 ohne Installation: nutzt Windows-WIA (USB- und Netzwerkscanner, die Windows kennt), lauscht nur auf `http://localhost:47321`, antwortet nur `app.mailcut.de`/`mailcut.app` (und lokalen Tests) mit Kopf `X-Mailcut: 1`.
+  Endpunkte: `GET /status`, `POST /scan` {id, source flatbed|feeder, color color|gray, dpi 200|300, dialog}, `GET /page?id=`, `GET/POST /folder`, `GET /file?name=` (Scan-Ordner, z. B. „Gescannte Dokumente“).
+  Fragt beim ersten Start, ob er mit Windows starten soll (Autostart-Ordner). Konfiguration: `%APPDATA%\MailcutScanner\config.json`.
+- Ohne Helfer: Anleitung + Download; Alternative Datei hineinziehen / „Aus Galerie / PDF wählen“. Am Handy: Kamera, Tipps für iPhone „Dateien → Dokumente scannen“ und Google Drive.
+- Getestet mit `scanner/mock_helper.py` (gleiches Protokoll) + `ui_scan_test.py`: Einzug 3 Seiten, PDF aus Ordner, Fehler „kein Papier“, Setup-Ansicht, Download, Schutz (fremde Seite 403, Pfad-Trick 400). **Der echte WIA-Teil ist noch auf einem Windows-PC mit Scanner zu testen.**

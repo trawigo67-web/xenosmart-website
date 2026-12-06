@@ -266,6 +266,12 @@ def business_mail():
     return FileResponse(STATIC / "business.html", headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/business/Mailcut-Scanner.cmd")
+def business_scanner_helper():
+    return FileResponse(STATIC / "Mailcut-Scanner.cmd", media_type="application/octet-stream", filename="Mailcut-Scanner.cmd",
+                        headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
+
+
 @app.get("/business/")
 def business_slash():
     return RedirectResponse("/business", status_code=302)

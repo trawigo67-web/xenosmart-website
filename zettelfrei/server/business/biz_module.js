@@ -188,7 +188,7 @@ document.addEventListener("click", ev=>{
   const ds=b.dataset;
   if(ds.bz){ if(S.openId){ patchLetter(S.openId,{bereich:ds.bz}, t("bzArea")+": "+t(ds.bz==="firma"?"bzFirma":"bzPrivat")); } else if(S.draft){ S.draft.data.bereich=ds.bz; render(); } return; }
   if(ds.bzf!=null){ S.filter.bz=ds.bzf; render(); return; }
-  if(ds.bzact){ bzExport(ds.bzact); return; }
+  if(ds.bzact==="zip"||ds.bzact==="csv"){ bzExport(ds.bzact); return; }
 });
 document.addEventListener("change", ev=>{ if(ev.target&&ev.target.id==="bzMonth"){ S.bz={month:ev.target.value}; render(); } });
 
@@ -196,7 +196,7 @@ document.addEventListener("change", ev=>{ if(ev.target&&ev.target.id==="bzMonth"
 (function(){
   if(!window.MCB) return;
   const X={
-  de:{tagline:"Geschäftspost im Griff", family:"Firma", members:"Team", familyName:"Firmenname", loading:"Lade Firmen-Post …",
+  de:{tagline:"Geschäftspost im Griff", famOf:"{name}", family:"Firma", members:"Team", familyName:"Firmenname", loading:"Lade Firmen-Post …",
     privacy:"Alle Briefe bleiben im geschützten Bereich eurer Firma. Nur eingeladene Personen sehen sie.",
     setupText:"Leg zuerst dein Team an (dich, Mitarbeiter, Steuerberater). Danach fotografierst du den ersten Brief.",
     budgetPrivacy:"Nur Inhaber sehen das Budget.", adult:"Inhaber / Chef", child:"Familie (privat)",
@@ -212,7 +212,7 @@ document.addEventListener("change", ev=>{ if(ev.target&&ev.target.id==="bzMonth"
     bzRolesInfo:"Lade Mitarbeiter und deinen Steuerberater mit dem Einladungscode ein (Firma → Konto). Gib ihnen die Rolle „Mitarbeiter“ oder „Steuerberater“: Sie sehen dann nur Firmenpost, keine private Post.",
     bzRoleStaff:"Mitarbeiter", bzRoleAdvisor:"Steuerberater", bzDisclaimer:"Mailcut hilft beim Sortieren und Vorbereiten – es ersetzt keine Buchhaltung und keine Steuerberatung.",
     bzBuilding:"Paket wird gebaut … {n}/{m}", bzDone:"Fertig – Datei wird gespeichert.", bzFail:"Download nicht möglich."},
-  tr:{tagline:"İş postası kontrol altında", family:"Firma", members:"Ekip", familyName:"Firma adı", loading:"Firma postası yükleniyor …",
+  tr:{tagline:"İş postası kontrol altında", famOf:"{name}", family:"Firma", members:"Ekip", familyName:"Firma adı", loading:"Firma postası yükleniyor …",
     privacy:"Tüm mektuplar firmanızın korumalı alanında kalır. Sadece davet edilenler görür.",
     setupText:"Önce ekibini ekle (sen, çalışanlar, mali müşavir). Sonra ilk mektubu fotoğrafla.",
     budgetPrivacy:"Bütçeyi sadece firma sahipleri görür.", adult:"Firma sahibi / patron", child:"Aile (özel)",
@@ -228,7 +228,7 @@ document.addEventListener("change", ev=>{ if(ev.target&&ev.target.id==="bzMonth"
     bzRolesInfo:"Çalışanlarını ve mali müşavirini davet koduyla ekle (Firma → Hesap). Rollerini „Çalışan“ veya „Mali müşavir“ yap: o zaman sadece firma postasını görürler, özel postayı göremezler.",
     bzRoleStaff:"Çalışan", bzRoleAdvisor:"Mali müşavir", bzDisclaimer:"Mailcut düzenlemeye ve hazırlamaya yardım eder – muhasebe ve mali müşavirlik yerine geçmez.",
     bzBuilding:"Paket hazırlanıyor … {n}/{m}", bzDone:"Hazır – dosya kaydediliyor.", bzFail:"İndirme mümkün değil."},
-  en:{tagline:"Business mail under control", family:"Company", members:"Team", familyName:"Company name", loading:"Loading company mail …",
+  en:{tagline:"Business mail under control", famOf:"{name}", family:"Company", members:"Team", familyName:"Company name", loading:"Loading company mail …",
     privacy:"All letters stay in your company's protected area. Only invited people see them.",
     setupText:"First add your team (you, staff, tax advisor). Then photograph the first letter.",
     budgetPrivacy:"Only owners see the budget.", adult:"Owner / boss", child:"Family (private)",
@@ -245,4 +245,164 @@ document.addEventListener("change", ev=>{ if(ev.target&&ev.target.id==="bzMonth"
     bzRoleStaff:"Staff", bzRoleAdvisor:"Tax advisor", bzDisclaimer:"Mailcut helps you sort and prepare – it does not replace bookkeeping or tax advice.",
     bzBuilding:"Building package … {n}/{m}", bzDone:"Done – saving file.", bzFail:"Download not possible."}};
   for(const k in X){ T[k]=Object.assign(T[k]||{}, X[k]); }
+})();
+
+/* ---------- Scanner: am PC über den Mailcut Scanner-Helfer (http://localhost:47321), am Handy Kamera/Scan-App ---------- */
+const BZ_SCAN = "http://localhost:47321";
+async function bzScanFetch(path, opt = {}, ms = 4000){
+  const c = new AbortController(); const tm = setTimeout(()=>c.abort(), ms);
+  try{ return await fetch(BZ_SCAN + path, {method: opt.method || "GET", body: opt.body, headers: Object.assign({"X-Mailcut": "1"}, opt.body ? {"Content-Type": "application/json"} : {}), signal: c.signal, cache: "no-store"}); }
+  finally{ clearTimeout(tm); }
+}
+function bzScanBtn(small){ return `<button class="btn ${small ? "" : "big"}" type="button" data-bzact="scan"><span aria-hidden="true" style="font-size:1.25em">🖨️</span><span>${esc(t("bzScan"))}</span></button>`; }
+function bzScanOpen(){
+  let o = {}; try{ o = JSON.parse(localStorage.getItem("mcb_scanopts") || "{}"); }catch(e){}
+  S.bzs = {phase: COARSE ? "phone" : "check", opts: Object.assign({source: "flatbed", color: "color", dpi: 200}, o), files: [], err: ""};
+  bzScanRender(); if(!COARSE) bzScanCheck();
+}
+function bzScanClose(){ S.bzs = null; const l = document.getElementById("bzLayer"); if(l) l.remove(); }
+async function bzScanCheck(){
+  if(!S.bzs) return; S.bzs.phase = "check"; S.bzs.err = ""; bzScanRender();
+  try{
+    const r = await bzScanFetch("/status"); if(!r.ok) throw new Error("status");
+    const j = await r.json(); if(!S.bzs) return;
+    S.bzs.st = j; S.bzs.phase = "ready";
+    if(!(j.scanners || []).some(x=>x.id === S.bzs.opts.id)) S.bzs.opts.id = (j.scanners[0] || {}).id || "";
+    bzScanRender(); bzScanFolder();
+  }catch(e){ if(S.bzs){ S.bzs.phase = "none"; bzScanRender(); } }
+}
+async function bzScanFolder(path){
+  try{
+    const r = await bzScanFetch("/folder", path ? {method: "POST", body: JSON.stringify({path})} : {});
+    const j = await r.json(); if(!S.bzs) return;
+    if(!r.ok){ S.bzs.err = t("bzScanNoFolder"); bzScanRender(); return; }
+    S.bzs.files = j.files || []; S.bzs.folder = j.folder; S.bzs.editFolder = false; bzScanRender();
+  }catch(e){}
+}
+function bzScanErr(code){ return ({nopaper: t("bzScanErrPaper"), noscanner: t("bzScanErrNone"), busy: t("bzScanErrBusy"), offline: t("bzScanErrOffline")})[code] || t("bzScanErrGen"); }
+async function bzScanGet(path){ const r = await bzScanFetch(path, {}, 60000); if(!r.ok) throw new Error("get"); return r.blob(); }
+async function bzScanDo(dialog){
+  const z = S.bzs; if(!z) return;
+  try{ localStorage.setItem("mcb_scanopts", JSON.stringify(z.opts)); }catch(e){}
+  z.phase = "scanning"; z.err = ""; bzScanRender();
+  try{
+    const r = await bzScanFetch("/scan", {method: "POST", body: JSON.stringify(Object.assign({}, z.opts, {dialog: !!dialog}))}, 300000);
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(j.error || "scan");
+    if(!j.pages || !j.pages.length) throw new Error(dialog ? "cancel" : "scan");
+    const files = [];
+    for(const p of j.pages){ const b = await bzScanGet("/page?id=" + encodeURIComponent(p.id)); files.push(new File([b], p.name, {type: "image/jpeg"})); }
+    bzScanClose(); await addFiles(files); toast(t("bzScanOk", {n: files.length}));
+  }catch(e){
+    if(!S.bzs) return;
+    S.bzs.phase = "ready"; S.bzs.err = e.message === "cancel" ? "" : bzScanErr(e.name === "AbortError" ? "" : e.message); bzScanRender();
+  }
+}
+async function bzScanImport(name){
+  const z = S.bzs; if(!z) return; z.phase = "scanning"; bzScanRender();
+  try{
+    const b = await bzScanGet("/file?name=" + encodeURIComponent(name));
+    bzScanClose(); await addFiles([new File([b], name, {type: b.type || (name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg")})]); toast(t("bzScanOk", {n: 1}));
+  }catch(e){ if(S.bzs){ S.bzs.phase = "ready"; S.bzs.err = t("bzScanErrGen"); bzScanRender(); } }
+}
+function bzSeg2(key, opts){ const v = S.bzs.opts[key]; return `<div class="bz-seg" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(([k, l])=>`<button type="button" data-bzopt="${key}" data-v="${k}" aria-pressed="${String(v) === String(k)}">${esc(l)}</button>`).join("")}</div>`; }
+function bzScanBody(){
+  const z = S.bzs;
+  if(z.phase === "phone") return `<h2>${esc(t("bzScan"))}</h2><p>${esc(t("bzScanPhone"))}</p>
+    <label class="btn pri big" for="camIn" data-bzact="scanclose">${I.cam}<span>${esc(t("takePhoto"))}</span></label>
+    <ul class="small" style="margin:0;padding-inline-start:1.2em;display:flex;flex-direction:column;gap:6px"><li>${esc(t("bzScanIos"))}</li><li>${esc(t("bzScanAndroid"))}</li></ul>
+    <label class="btn" for="fileIn" data-bzact="scanclose">${I.img}<span>${esc(t("pickFiles"))}</span></label>`;
+  if(z.phase === "check") return `<h2>${esc(t("bzScan"))}</h2><div class="row"><span class="spin"></span><span>${esc(t("bzScanChecking"))}</span></div>`;
+  if(z.phase === "scanning") return `<h2>${esc(t("bzScan"))}</h2><div class="row"><span class="spin"></span><b>${esc(t("bzScanBusy"))}</b></div><p class="small muted">${esc(t("bzScanBusySub"))}</p>`;
+  if(z.phase === "none") return `<h2>${esc(t("bzScanSetup"))}</h2><p class="small" style="margin:0">${esc(t("bzScanWhy"))}</p>
+    <ol style="margin:0;padding-inline-start:1.3em;display:flex;flex-direction:column;gap:8px"><li>${esc(t("bzScanS1"))}</li><li>${esc(t("bzScanS2"))}</li><li>${esc(t("bzScanS3"))}</li><li>${esc(t("bzScanS4"))}</li></ol>
+    <a class="btn pri big" href="/business/Mailcut-Scanner.cmd" download="Mailcut-Scanner.cmd" style="text-decoration:none">${I.down}<span>${esc(t("bzScanDl"))}</span></a>
+    <button class="btn" type="button" data-bzact="scancheck">${esc(t("bzScanRetry"))}</button>
+    <div class="note small" style="margin:0">${esc(t("bzScanAlt"))}</div>
+    <span class="small muted">${esc(t("bzScanMac"))}</span>`;
+  const sc = (z.st && z.st.scanners) || [];
+  const files = (z.files || []).slice(0, 8);
+  return `<h2>${esc(t("bzScan"))}</h2>
+    ${z.err ? `<div class="note danger" style="margin:0">${esc(z.err)}</div>` : ""}
+    ${sc.length ? `<label class="f">${esc(t("bzScanDev"))}<select class="i" id="bzScanDev">${sc.map(s=>`<option value="${esc(s.id)}" ${s.id === z.opts.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>
+      <b class="small">${esc(t("bzScanSrc"))}</b>${bzSeg2("source", [["flatbed", t("bzScanFlat")], ["feeder", t("bzScanFeed")]])}
+      <b class="small">${esc(t("bzScanColor"))}</b>${bzSeg2("color", [["color", t("bzScanCol")], ["gray", t("bzScanGray")]])}
+      <b class="small">${esc(t("bzScanDpi"))}</b>${bzSeg2("dpi", [[200, "200 dpi"], [300, "300 dpi"]])}
+      <button class="btn pri big" type="button" data-bzact="scando">🖨️<span>${esc(t("bzScanGo"))}</span></button>
+      <button class="linkbtn" type="button" data-bzact="scandialog">${esc(t("bzScanDialog"))}</button>`
+    : `<div class="note warn" style="margin:0">${esc(t("bzScanNoDev"))}</div><button class="btn" type="button" data-bzact="scancheck">${esc(t("bzScanRetry"))}</button>`}
+    <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px">
+      <b>${esc(t("bzScanFolder"))}</b><span class="small muted" style="overflow-wrap:anywhere">📁 ${esc(z.folder || (z.st && z.st.folder) || "")} · <button class="linkbtn" type="button" data-bzact="scanfolder" style="display:inline;padding:0">${esc(t("bzScanFolderChange"))}</button></span>
+      ${z.editFolder ? `<div class="row" style="flex-wrap:nowrap"><input class="i" id="bzScanPath" value="${esc(z.folder || "")}" style="flex:1"><button class="btn" type="button" data-bzact="scanfoldersave">${esc(t("save"))}</button></div>` : ""}
+      ${files.length ? `<div class="bz-files">${files.map(f=>`<button class="bz-file" type="button" data-bzfile="${esc(f.name)}"><span aria-hidden="true">${f.name.toLowerCase().endsWith(".pdf") ? "📄" : "🖼️"}</span><span class="bz-fn"><b>${esc(f.name)}</b><small>${esc(de((f.time || "").slice(0, 10)))} · ${Math.max(1, Math.round((f.size || 0) / 1024))} KB</small></span></button>`).join("")}</div>` : `<span class="small muted">${esc(t("bzScanFolderEmpty"))}</span>`}
+    </div>
+    <span class="small muted">${esc(t("bzScanDrop"))}</span>`;
+}
+function bzScanRender(){
+  if(!S.bzs) return;
+  let l = document.getElementById("bzLayer");
+  if(!l){ l = document.createElement("div"); l.id = "bzLayer"; l.className = "bz-modal"; l.setAttribute("role", "dialog"); l.setAttribute("aria-modal", "true"); document.body.appendChild(l); }
+  l.innerHTML = `<div class="card stack bz-mc">${bzScanBody()}<button class="btn" type="button" data-bzact="scanclose">${esc(t("close"))}</button></div>`;
+}
+document.addEventListener("click", ev=>{
+  if(!window.MCB) return;
+  const lay = document.getElementById("bzLayer");
+  if(lay && ev.target === lay){ bzScanClose(); return; }
+  const b = ev.target.closest("[data-bzact^=scan],[data-bzopt],[data-bzfile]"); if(!b) return;
+  const a = b.dataset.bzact;
+  if(b.dataset.bzopt){ S.bzs.opts[b.dataset.bzopt] = b.dataset.bzopt === "dpi" ? +b.dataset.v : b.dataset.v; bzScanRender(); return; }
+  if(b.dataset.bzfile){ bzScanImport(b.dataset.bzfile); return; }
+  if(a === "scan") bzScanOpen();
+  else if(a === "scanclose"){ if(b.tagName === "LABEL") setTimeout(bzScanClose, 250); else bzScanClose(); }
+  else if(a === "scancheck") bzScanCheck();
+  else if(a === "scando") bzScanDo(false);
+  else if(a === "scandialog") bzScanDo(true);
+  else if(a === "scanfolder"){ S.bzs.editFolder = !S.bzs.editFolder; bzScanRender(); }
+  else if(a === "scanfoldersave"){ const v = (document.getElementById("bzScanPath") || {}).value; if(v) bzScanFolder(v.trim()); }
+}, true);
+document.addEventListener("change", ev=>{ if(ev.target && ev.target.id === "bzScanDev" && S.bzs){ S.bzs.opts.id = ev.target.value; } });
+document.addEventListener("keydown", ev=>{ if(ev.key === "Escape" && S.bzs) bzScanClose(); });
+(function(){
+  if(!window.MCB) return;
+  const X = {
+   de:{bzScan:"Scanner", bzScanChecking:"Suche den Mailcut Scanner-Helfer auf diesem PC …", bzScanBusy:"Scanne …", bzScanBusySub:"Bitte warten, bis der Scanner fertig ist. Beim Einzug werden alle Seiten nacheinander eingezogen.",
+     bzScanSetup:"Scanner am PC verbinden", bzScanWhy:"Browser dürfen nicht direkt auf einen Scanner zugreifen. Dafür gibt es den kleinen Mailcut Scanner-Helfer – einmal starten, fertig. Er läuft nur auf diesem PC und spricht nur mit Mailcut.",
+     bzScanS1:"„Scanner-Helfer laden“ tippen (Windows 10/11).", bzScanS2:"Die Datei „Mailcut-Scanner.cmd“ doppelklicken. Fragt Windows nach: „Weitere Informationen“ → „Trotzdem ausführen“.",
+     bzScanS3:"Das schwarze Fenster offen lassen (verkleinern geht). Auf Wunsch startet es künftig mit Windows.", bzScanS4:"Hier „Erneut prüfen“ tippen. Fragt der Browser, ob Mailcut auf Geräte im lokalen Netzwerk zugreifen darf: „Zulassen“.",
+     bzScanDl:"Scanner-Helfer laden (Windows)", bzScanRetry:"Erneut prüfen",
+     bzScanAlt:"Ohne Helfer geht es auch: Mit der Scanner-Software als PDF oder JPG speichern und die Datei einfach hierher ziehen – oder „Aus Galerie / PDF wählen“.",
+     bzScanMac:"Mac: Vorschau → Ablage → Von Scanner importieren, dann die Datei hierher ziehen.",
+     bzScanDev:"Scanner", bzScanSrc:"Papier liegt …", bzScanFlat:"auf dem Glas", bzScanFeed:"im Einzug (mehrere Seiten)", bzScanColor:"Farbe", bzScanCol:"Farbe", bzScanGray:"Graustufen", bzScanDpi:"Auflösung",
+     bzScanGo:"Jetzt scannen", bzScanDialog:"Klappt nicht? Windows-Scan-Fenster öffnen", bzScanNoDev:"Der Helfer läuft, findet aber keinen Scanner. Ist er eingeschaltet und in Windows eingerichtet (Einstellungen → Bluetooth und Geräte → Drucker und Scanner)?",
+     bzScanFolder:"Aus dem Scan-Ordner holen", bzScanFolderChange:"Ordner ändern", bzScanFolderEmpty:"Noch keine Scans (PDF/JPG) in diesem Ordner.", bzScanNoFolder:"Diesen Ordner gibt es nicht.",
+     bzScanDrop:"Tipp: Dateien kann man auch direkt in dieses Fenster ziehen.", bzScanOk:"{n} Seite(n) übernommen",
+     bzScanErrPaper:"Kein Papier im Einzug. Bitte Blätter einlegen oder „auf dem Glas“ wählen.", bzScanErrNone:"Kein Scanner gefunden. Bitte einschalten und erneut prüfen.", bzScanErrBusy:"Der Scanner ist gerade beschäftigt. Bitte kurz warten.", bzScanErrOffline:"Der Scanner ist aus oder nicht verbunden.", bzScanErrGen:"Scannen hat nicht geklappt. Bitte nochmal – oder das Windows-Scan-Fenster nehmen.",
+     bzScanPhone:"Am Handy ist die Kamera Ihr Scanner: Brief flach hinlegen, Foto machen – Mailcut macht den Rest.", bzScanIos:"iPhone: In der App „Dateien“ → ⋯ → „Dokumente scannen“ – als PDF sichern und hier mit „Aus Galerie / PDF wählen“ holen.", bzScanAndroid:"Android: Google Drive → + → „Scannen“ – das PDF hier mit „Aus Galerie / PDF wählen“ holen."},
+   tr:{bzScan:"Scanner", bzScanChecking:"Bu bilgisayarda Mailcut Scanner yardımcısı aranıyor …", bzScanBusy:"Taranıyor …", bzScanBusySub:"Scanner bitirene kadar lütfen bekleyin. Besleyicide tüm sayfalar sırayla çekilir.",
+     bzScanSetup:"Scanner'ı bilgisayara bağla", bzScanWhy:"İnternet tarayıcıları (Chrome, Edge) scanner'a doğrudan erişemez. Bunun için küçük Mailcut Scanner yardımcısı var – bir kere başlat, bitti. Sadece bu bilgisayarda çalışır ve sadece Mailcut ile konuşur.",
+     bzScanS1:"„Scanner yardımcısını indir“e dokun (Windows 10/11).", bzScanS2:"„Mailcut-Scanner.cmd“ dosyasına çift tıkla. Windows sorarsa: „Ek bilgi“ → „Yine de çalıştır“.",
+     bzScanS3:"Siyah pencereyi açık bırak (küçültebilirsin). İstersen bundan sonra Windows ile otomatik başlar.", bzScanS4:"Burada „Tekrar dene“ye dokun. İnternet tarayıcısı, Mailcut'ın yerel ağdaki cihazlara erişmesine izin isterse: „İzin ver“.",
+     bzScanDl:"Scanner yardımcısını indir (Windows)", bzScanRetry:"Tekrar dene",
+     bzScanAlt:"Yardımcısız da olur: Scanner'ın kendi programıyla PDF veya JPG olarak kaydet ve dosyayı buraya sürükle – ya da „Galeriden / PDF seç“.",
+     bzScanMac:"Mac: Önizleme → Dosya → Tarayıcıdan İçe Aktar, sonra dosyayı buraya sürükle.",
+     bzScanDev:"Scanner", bzScanSrc:"Kâğıt nerede?", bzScanFlat:"camın üstünde", bzScanFeed:"besleyicide (çok sayfa)", bzScanColor:"Renk", bzScanCol:"Renkli", bzScanGray:"Gri", bzScanDpi:"Çözünürlük",
+     bzScanGo:"Şimdi tara", bzScanDialog:"Olmadı mı? Windows tarama penceresini aç", bzScanNoDev:"Yardımcı çalışıyor ama scanner bulamıyor. Açık mı ve Windows'ta kurulu mu (Ayarlar → Bluetooth ve cihazlar → Yazıcılar ve tarayıcılar)?",
+     bzScanFolder:"Tarama klasöründen al", bzScanFolderChange:"Klasörü değiştir", bzScanFolderEmpty:"Bu klasörde henüz tarama (PDF/JPG) yok.", bzScanNoFolder:"Bu klasör yok.",
+     bzScanDrop:"İpucu: Dosyaları doğrudan bu pencereye sürükleyebilirsin.", bzScanOk:"{n} sayfa alındı",
+     bzScanErrPaper:"Besleyicide kâğıt yok. Kâğıt koy ya da „camın üstünde“ seç.", bzScanErrNone:"Scanner bulunamadı. Lütfen aç ve tekrar dene.", bzScanErrBusy:"Scanner şu an meşgul. Biraz bekle.", bzScanErrOffline:"Scanner kapalı ya da bağlı değil.", bzScanErrGen:"Tarama olmadı. Tekrar dene – ya da Windows tarama penceresini kullan.",
+     bzScanPhone:"Telefonda kamera senin scanner'ın: mektubu düz koy, fotoğraf çek – gerisini Mailcut yapar.", bzScanIos:"iPhone: „Dosyalar“ uygulaması → ⋯ → „Belgeleri Tara“ – PDF olarak kaydet ve burada „Galeriden / PDF seç“ ile al.", bzScanAndroid:"Android: Google Drive → + → „Tara“ – PDF'i burada „Galeriden / PDF seç“ ile al."},
+   en:{bzScan:"Scanner", bzScanChecking:"Looking for the Mailcut scanner helper on this PC …", bzScanBusy:"Scanning …", bzScanBusySub:"Please wait until the scanner is done. With the feeder, all pages are pulled in one after another.",
+     bzScanSetup:"Connect a scanner to this PC", bzScanWhy:"Browsers may not access a scanner directly. That's what the small Mailcut scanner helper is for – start it once, done. It runs only on this PC and talks only to Mailcut.",
+     bzScanS1:"Tap “Download scanner helper” (Windows 10/11).", bzScanS2:"Double-click “Mailcut-Scanner.cmd”. If Windows asks: “More info” → “Run anyway”.",
+     bzScanS3:"Leave the black window open (you can minimise it). If you like, it starts with Windows from now on.", bzScanS4:"Tap “Check again” here. If the browser asks whether Mailcut may access devices on your local network: “Allow”.",
+     bzScanDl:"Download scanner helper (Windows)", bzScanRetry:"Check again",
+     bzScanAlt:"Works without the helper too: save as PDF or JPG with your scanner software and drag the file here – or “Choose from gallery / PDF”.",
+     bzScanMac:"Mac: Preview → File → Import from Scanner, then drag the file here.",
+     bzScanDev:"Scanner", bzScanSrc:"Paper is …", bzScanFlat:"on the glass", bzScanFeed:"in the feeder (several pages)", bzScanColor:"Colour", bzScanCol:"Colour", bzScanGray:"Greyscale", bzScanDpi:"Resolution",
+     bzScanGo:"Scan now", bzScanDialog:"Not working? Open the Windows scan window", bzScanNoDev:"The helper is running but finds no scanner. Is it switched on and set up in Windows (Settings → Bluetooth & devices → Printers & scanners)?",
+     bzScanFolder:"Take from the scan folder", bzScanFolderChange:"Change folder", bzScanFolderEmpty:"No scans (PDF/JPG) in this folder yet.", bzScanNoFolder:"This folder does not exist.",
+     bzScanDrop:"Tip: you can also drag files straight into this window.", bzScanOk:"{n} page(s) added",
+     bzScanErrPaper:"No paper in the feeder. Insert sheets or choose “on the glass”.", bzScanErrNone:"No scanner found. Please switch it on and check again.", bzScanErrBusy:"The scanner is busy. Please wait a moment.", bzScanErrOffline:"The scanner is off or not connected.", bzScanErrGen:"Scanning did not work. Try again – or use the Windows scan window.",
+     bzScanPhone:"On the phone, the camera is your scanner: lay the letter flat, take a photo – Mailcut does the rest.", bzScanIos:"iPhone: in the “Files” app → ⋯ → “Scan Documents” – save as PDF and pick it here with “Choose from gallery / PDF”.", bzScanAndroid:"Android: Google Drive → + → “Scan” – pick the PDF here with “Choose from gallery / PDF”."}};
+  for(const k in X){ T[k] = Object.assign(T[k] || {}, X[k]); }
 })();
