@@ -50,8 +50,33 @@ rep('''    if AI_PROVIDER == "mock":  # nur fuer lokale Tests
         else:
             text = "```json\\n" + json.dumps({"betreff": "Re: Test", "text": "Sehr geehrte Damen und Herren,\\n\\nvielen Dank. Der Termin passt mir.\\n\\nMit freundlichen Gruessen", "rueck": "Test-Rueckuebersetzung", "fehlt": []}) + "\\n```"
         prov, tin, tout, model = "mock", 0, 0, "mock"
+    elif AI_PROVIDER == "mock" and "kleinen Betriebs" in prompt:  # nur fuer lokale Tests (Business-Brief)
+        text = json.dumps({"betreff": "Rechnung Stromlieferung November", "absender": "Stadtwerke Köln", "kategorie": "sonstiges", "briefdatum": "2026-11-12",
+                           "zusammenfassung": "Rechnung fuer Strom im Laden.", "zusammenfassungTr": "Dukkanin elektrik faturasi.", "aufgaben": ["Bezahlen"],
+                           "frist": {"datum": "2026-12-20", "art": "zahlung", "sicherheit": "hoch"}, "betrag": 238.0, "iban": "DE89370400440532013000",
+                           "bereich": "firma", "belegart": "eingangsrechnung", "rechnungsnr": "RE-2026-4711", "netto": 200.0, "ustSatz": 19, "ust": 38.0,
+                           "brutto": 238.0, "ustId": "DE123456789", "buchKat": "energie", "leistungsdatum": "2026-11-01"})
+        prov, tin, tout, model = "mock", 0, 0, "mock"
     elif AI_PROVIDER == "mock":  # nur fuer lokale Tests
         text = json.dumps(''')
+
+rep('''def eff_plan(row: dict) -> str:
+    """Welcher Tarif für die KI-Kontingente gilt: trial, family oder pro."""
+    if row.get("plan") == "pro":
+        return "pro"''', '''def _admin_family(fam) -> bool:
+    if not ADMIN_EMAILS or not fam:
+        return False
+    with closing(db()) as c:
+        mails = {r["email"].lower() for r in c.execute("SELECT email FROM users WHERE family_id=?", (fam,))}
+    return bool(mails & ADMIN_EMAILS)
+
+
+def eff_plan(row: dict) -> str:
+    """Welcher Tarif für die KI-Kontingente gilt: trial, family oder pro."""
+    if row.get("plan") == "pro":
+        return "pro"
+    if _admin_family(row.get("family_id") or row.get("id")):  # MAILCUT BUSINESS: Betreiber-Firma = Pro
+        return "pro"''')
 
 # 2) Familien eines Admins sind immer aktiv
 rep('''    active = bool(paid) or trial_end > n
@@ -233,6 +258,11 @@ def mail_attachment(uid: str, idx: int, folder: str = "inbox", u: dict = Depends
 rep('''@app.get("/manifest.webmanifest")''', '''# MAILCUT BUSINESS: E-Mail-Oberfläche (eigene Web-App zum Installieren)
 @app.get("/business", response_class=HTMLResponse)
 def business():
+    return FileResponse(STATIC / "business-app.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/business/mail", response_class=HTMLResponse)
+def business_mail():
     return FileResponse(STATIC / "business.html", headers={"Cache-Control": "no-cache"})
 
 

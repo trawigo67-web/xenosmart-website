@@ -1,1 +1,1 @@
-2026-12-06 00:41 Mailcut Business (/business) | sha256=9c352cad899ae1616017cf41a78ac6489a3ad591671ec191631be38a510e0910
+2026-12-06 02:08 Mailcut Business: ganze App fuer Firmen (/business), E-Mail unter /business/mail | sha256=17166d2346b5d50d44adbf6ac65a8cc6436b7f58baf2f33f955a4df8162f0fb8

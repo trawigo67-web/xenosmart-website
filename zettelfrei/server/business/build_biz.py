@@ -1,5 +1,6 @@
 """Baut business.html aus business.src.html (Korrekturen + Flaggen). Aufruf: python3 build_biz.py ziel.html"""
-import sys
+import sys, os
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 s=open('business.src.html').read()
 def rep(a,b,n=1):
     global s
