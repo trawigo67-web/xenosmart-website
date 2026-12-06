@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Auftragsleser – Toolcar</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Auftragsleser">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<header class="top">
+  <button class="brand" data-go="home" type="button">
+    <span class="logo">TC</span>
+    <span><b>Auftragsleser</b><small>Toolcar · IG-Trade24</small></span>
+  </button>
+  <nav>
+    <button type="button" data-go="archiv" data-t="archiv">Archiv</button>
+    <button type="button" data-go="settings" data-t="einstellungen">Einstellungen</button>
+    <button type="button" id="langBtn" class="lang">TR</button>
+  </nav>
+</header>
+
+<main id="app"></main>
+
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="filePick" accept="image/*,application/pdf" multiple hidden>
+
+<div id="toast" class="toast" hidden></div>
+<div id="busy" class="busy" hidden><div class="spin"></div><p id="busyText">…</p></div>
+<div id="zoom" class="zoom" hidden><img alt=""></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
