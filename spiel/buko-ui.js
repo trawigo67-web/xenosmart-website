@@ -219,7 +219,7 @@
   function isPhone(){ return Math.min(screen.width||innerWidth, screen.height||innerHeight) < 600 || Math.min(innerWidth,innerHeight) < 500; }
   var sheet=null;
   function openSheet(){ if(!sheet) return; var n=NL(); sheet.querySelector('h3').textContent=n.menu; sheet.querySelector('.cl').textContent=n.close;
-    var tl=sheet.querySelectorAll('.tl'); for(var i=0;i<tl.length;i++){ var k=tl[i].getAttribute('data-k'); tl[i].querySelector('span.lb').textContent=n[k]||''; }
+    var tl=sheet.querySelectorAll('.tl'); for(var i=0;i<tl.length;i++){ var k=tl[i].getAttribute('data-k'); tl[i].querySelector('span.lb').textContent=n[k]||''; var bt=tl[i].firstElementChild; tl[i].style.display=(bt&&bt.style&&bt.style.display==='none')?'none':''; }
     sheet.classList.add('on'); }
   function closeSheet(){ if(sheet) sheet.classList.remove('on'); }
   function compactBar(){

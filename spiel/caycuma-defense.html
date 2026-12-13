@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="buko-nozoom.js"></script>
+<link rel="icon" href="icon-192.png">
 <title>Çaycuma Defense – Buko Games</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -117,6 +118,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #ovNews .box{text-align:left}#ovNews h3{margin:10px 0 4px;color:#ffd34d;font-size:17px}#ovNews ul{margin:0;padding-left:20px;font-size:14px;line-height:1.45}
 .gift{background:linear-gradient(#ff7ab0,#d6337a)!important;box-shadow:0 4px 0 #7a1a44!important;color:#fff!important;animation:pulse 1.2s infinite}
 body.inmenu #hud{visibility:hidden}
+body.inmenu #panel{display:none}
 .hc{border:none;border-radius:18px;padding:10px 8px;color:#fff;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
 .hc:active{transform:translateY(3px)}
 .hc img{width:66px;height:66px}
@@ -1816,7 +1818,7 @@ $('autoBtn').onclick=()=>{if(!G)return;initAudio();G.auto=!G.auto;sfx('click');i
 $('pauseBtn').onclick=()=>{if(!G||G.over)return;initAudio();G.paused=true;sfx('click');showOv('ovPause')};
 document.addEventListener('keydown',ev=>{if(!G)return;if(ev.key===' '){ev.preventDefault();goPress()}if(ev.key==='Escape'){G.place=null;G.sel=null;renderPanel(true)}if(ev.key==='q')useAbility()});
 
-function showOv(id){document.querySelectorAll('.ov').forEach(o=>o.classList.toggle('on',o.id===id));document.body.classList.toggle('inmenu',!!id&&['ovMenu','ovMaps','ovHero','ovUp','ovNews','ovHow'].includes(id));if(id==='ovMenu')renderDaily()}
+function showOv(id){document.querySelectorAll('.ov').forEach(o=>o.classList.toggle('on',o.id===id));{const was=document.body.classList.contains('inmenu'),now=!!id&&['ovMenu','ovMaps','ovHero','ovUp','ovNews','ovHow'].includes(id);document.body.classList.toggle('inmenu',now);if(was!==now){try{resize();renderPanel(true)}catch(e){}}}if(id==='ovMenu')renderDaily()}
 function G0banner(txt){const b=$('dailyBtn');const p=document.createElement('div');p.textContent=txt;p.style.cssText='margin:6px 0;font-weight:800;color:#ffe28a';b.parentNode.insertBefore(p,b);setTimeout(()=>p.remove(),3500)}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function renderDaily(){const b=$('dailyBtn');if(!b)return;const can=PROG.daily!==today();b.style.display=can?'block':'none';b.textContent=t('daily')}
@@ -1900,7 +1902,7 @@ function showResult(won,s){
   $('resBtns').innerHTML=h;showOv('ovRes');
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.over&&!G.paused){G.paused=true;showOv('ovPause')}});
-setTimeout(()=>{renderDaily();document.body.classList.add('inmenu');if(store.get('bukoJP_news','')!==NEWSV&&!G){store.set('bukoJP_news',NEWSV);$('newsText').innerHTML=NEWS[SET.lang]||NEWS.tr;showOv('ovNews')}},600);
+setTimeout(()=>{renderDaily();document.body.classList.add('inmenu');try{resize()}catch(e){}if(store.get('bukoJP_news','')!==NEWSV&&!G){store.set('bukoJP_news',NEWSV);$('newsText').innerHTML=NEWS[SET.lang]||NEWS.tr;showOv('ovNews')}},600);
 if(window.speechSynthesis)try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
 
 /* ============ Loop ============ */
