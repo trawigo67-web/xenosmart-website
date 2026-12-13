@@ -1,5 +1,5 @@
 /* Buko Games – offline cache (pages/code: network-first; images, audio, fonts: cache-first per version) */
-const C='buko-v65';
+const C='buko-v66';
 const STATIC=/\.(?:webp|png|jpe?g|gif|svg|mp3|ogg|m4a|wav|woff2?|ttf|glb|gltf|bin)$/i;
 const BASE=['./','index.html','offline-files.json','manifest.webmanifest','icon-192.png','buko-core.js','buko-ui.js','buko-nozoom.js','buko.svg','buko.webp','buko-mini.webp'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(BASE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});

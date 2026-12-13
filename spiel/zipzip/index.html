@@ -849,8 +849,10 @@ function rep(k,per,fn){const off=camX*k,i0=Math.floor(off/per)-1,i1=Math.floor((
 function cloud(x,y,s){ctx.fillStyle='rgba(255,255,255,.9)';ell(x,y,30*s,16*s);ell(x+24*s,y+4*s,24*s,13*s);ell(x-24*s,y+5*s,22*s,12*s);ell(x+6*s,y-10*s,20*s,14*s)}
 function dome(cx,base,r){ctx.beginPath();ctx.moveTo(cx-r,base);ctx.bezierCurveTo(cx-r,base-r*1.25,cx-r*.2,base-r*1.1,cx,base-r*1.95);ctx.bezierCurveTo(cx+r*.2,base-r*1.1,cx+r,base-r*1.25,cx+r,base);ctx.closePath();ctx.fill()}
 function gear(x,y,r,rot,col,hole){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.fillStyle=col;for(let k=0;k<10;k++){ctx.rotate(Math.PI/5);ctx.fillRect(-r*.16,-r-8,r*.32,16)}circ(0,0,r);ctx.fillStyle=hole;circ(0,0,r*.35);ctx.restore()}
+const BGV={valley:'rgba(255,255,255,.12)',palace:'rgba(255,236,200,.14)',cave:'rgba(21,12,48,.32)',castle:'rgba(10,20,64,.22)',factory:'rgba(30,28,36,.45)'};const BGI={};for(const k of['valley','palace','cave','castle','factory']){const im=new Image();im.decoding='async';im.src='bg/'+k+'.webp';BGI[k]=im}
 function drawBg(th){
  const g=ctx.createLinearGradient(0,0,0,VH);g.addColorStop(0,th.sky[0]);g.addColorStop(1,th.sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+ {const bi=BGI[th.bg];if(bi&&bi.complete&&bi.naturalWidth){const iw=VH*bi.naturalWidth/bi.naturalHeight,off=camX*.12;for(let i=Math.floor(off/iw);i*iw-off<VW;i++){const x=i*iw-off;if(i&1){ctx.save();ctx.translate(x+iw,0);ctx.scale(-1,1);ctx.drawImage(bi,0,0,iw+1,VH);ctx.restore()}else ctx.drawImage(bi,x,0,iw+1,VH)}ctx.fillStyle=BGV[th.bg];ctx.fillRect(0,0,VW,VH);return}}
  switch(th.bg){
  case'valley':
   {const sg=ctx.createRadialGradient(VW*.8,86,10,VW*.8,86,190);sg.addColorStop(0,'rgba(255,250,200,.55)');sg.addColorStop(1,'rgba(255,250,200,0)');ctx.fillStyle=sg;ctx.fillRect(VW*.8-190,0,380,280)}
